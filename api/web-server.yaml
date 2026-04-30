@@ -1,0 +1,392 @@
+openapi: 3.0.3
+info:
+  title: SalesTracker API
+  description: CRUD по финансовым записям и агрегированная аналитика (sum, avg, count, median, p90)
+  version: 1.0.0
+
+paths:
+  /items:
+    get:
+      operationId: listItems
+      summary: Список записей с фильтрами и сортировкой
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Order'
+      responses:
+        '200':
+          description: Список записей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ItemResponse'
+        '400':
+          description: Некорректные параметры
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createItem
+      summary: Создать запись
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemRequest'
+      responses:
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '400':
+          description: Некорректные параметры
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /items/{id}:
+    put:
+      operationId: updateItem
+      summary: Обновить запись
+      parameters:
+        - $ref: '#/components/parameters/ItemID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemRequest'
+      responses:
+        '200':
+          description: Запись обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '400':
+          description: Некорректные параметры
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Запись не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: deleteItem
+      summary: Удалить запись
+      parameters:
+        - $ref: '#/components/parameters/ItemID'
+      responses:
+        '204':
+          description: Запись удалена
+        '404':
+          description: Запись не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /analytics:
+    get:
+      operationId: getAnalytics
+      summary: Сводная аналитика за период
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Category'
+      responses:
+        '200':
+          description: Агрегированные показатели
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsResponse'
+        '400':
+          description: Некорректные параметры
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /analytics/grouped:
+    get:
+      operationId: getGroupedAnalytics
+      summary: Аналитика с группировкой по дням/неделям/месяцам/категориям
+      parameters:
+        - name: group_by
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [day, week, month, category]
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Category'
+      responses:
+        '200':
+          description: Показатели по группам
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroupedBucket'
+        '400':
+          description: Некорректные параметры
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /export:
+    get:
+      operationId: exportItems
+      summary: Экспорт записей в CSV
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Order'
+      responses:
+        '200':
+          description: CSV-файл
+          content:
+            text/csv:
+              schema:
+                type: string
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    ItemID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    From:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+    To:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+    Type:
+      name: type
+      in: query
+      required: false
+      schema:
+        type: string
+    Category:
+      name: category
+      in: query
+      required: false
+      schema:
+        type: string
+    Sort:
+      name: sort
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [occurred_at, amount, category, type, created_at]
+    Order:
+      name: order
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [asc, desc]
+
+  schemas:
+    ItemType:
+      type: string
+      enum:
+        - income
+        - expense
+
+    ItemRequest:
+      type: object
+      required:
+        - type
+        - amount
+        - category
+        - occurred_at
+      properties:
+        type:
+          $ref: '#/components/schemas/ItemType'
+        amount:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+          example: 1990.50
+        category:
+          type: string
+          minLength: 1
+          example: "Продукты"
+        occurred_at:
+          type: string
+          format: date-time
+          example: "2026-06-26T10:00:00Z"
+        note:
+          type: string
+
+    ItemResponse:
+      type: object
+      required:
+        - id
+        - type
+        - amount
+        - category
+        - occurred_at
+        - note
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/ItemType'
+        amount:
+          type: number
+          format: double
+        category:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    AnalyticsResponse:
+      type: object
+      required:
+        - sum
+        - avg
+        - count
+        - median
+        - p90
+      properties:
+        sum:
+          type: number
+          format: double
+        avg:
+          type: number
+          format: double
+        count:
+          type: integer
+          format: int64
+        median:
+          type: number
+          format: double
+        p90:
+          type: number
+          format: double
+
+    GroupedBucket:
+      type: object
+      required:
+        - label
+        - sum
+        - avg
+        - count
+        - median
+        - p90
+      properties:
+        label:
+          type: string
+        sum:
+          type: number
+          format: double
+        avg:
+          type: number
+          format: double
+        count:
+          type: integer
+          format: int64
+        median:
+          type: number
+          format: double
+        p90:
+          type: number
+          format: double
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: "item not found"

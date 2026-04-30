@@ -1,0 +1,8 @@
+http:
+  addr: ":8080"
+
+database:
+  url: "postgres://postgres:postgres@localhost:5432/salestracker?sslmode=disable"
+
+app:
+  list_limit: 1000
